@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>To-Do List — Assignment 7</title>
+  <style>
+    :root{
+      --max-width:900px;
+      --accent:#3b82f6;
+      --muted:#666;
+      --bg:#f7f9fc;
+      --card:#ffffff;
+      --danger:#ef4444;
+      --success:#10b981;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    body{
+      margin:0;
+      background: linear-gradient(180deg,#eef6ff 0%, var(--bg) 100%);
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:48px 16px;
+      color:#0f172a;
+      min-height:100vh;
+    }
+
+    .container{
+      width:100%;
+      max-width: var(--max-width);
+      background:var(--card);
+      border-radius:12px;
+      box-shadow: 0 10px 30px rgba(12,20,40,0.08);
+      padding:28px;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:18px;
+    }
+    h1{
+      margin:0;
+      font-size:1.6rem;
+      letter-spacing: -0.3px;
+    }
+    .subtitle{
+      color:var(--muted);
+      font-size:0.95rem;
+    }
+
+    form.add-task{
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+      margin-bottom:18px;
+      flex-wrap:wrap;
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      flex:1 1 260px;
+      min-width:200px;
+    }
+    label{ font-size:0.9rem; color:var(--muted); }
+    input[type="text"], textarea{
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid #e6e9ef;
+      font-size:0.95rem;
+      outline:none;
+      background: #fff;
+      resize:vertical;
+    }
+    input[type="text"]:focus, textarea:focus{
+      box-shadow: 0 0 0 4px rgba(59,130,246,0.08);
+      border-color: var(--accent);
+    }
+
+    .controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      margin-left:auto;
+      flex: 0 0 auto;
+    }
+
+    button{
+      cursor:pointer;
+      border:0;
+      padding:10px 14px;
+      border-radius:8px;
+      font-weight:600;
+      font-size:0.95rem;
+    }
+    .btn-add{ background:var(--accent); color:white; }
+    .btn-clear{ background:#eef2ff; color:var(--accent); }
+
+    .task-list{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      margin-top:6px;
+    }
+
+    .task{
+      display:flex;
+      align-items:flex-start;
+      gap:14px;
+      padding:14px;
+      border-radius:10px;
+      border:1px solid #eef2f8;
+      background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(250,252,255,0.5));
+    }
+    .task-main{ flex:1 1 auto; }
+    .task-title{
+      font-size:1.05rem;
+      margin:0 0 6px 0;
+    }
+    .task-desc{
+      margin:0;
+      color:var(--muted);
+      font-size:0.95rem;
+    }
+
+    .task-actions{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      align-items:flex-end;
+      flex:0 0 160px;
+    }
+    .task-actions button{
+      width:100%;
+      padding:8px 10px;
+      font-size:0.9rem;
+      border-radius:8px;
+    }
+
+    .btn-complete{ background:#f1fdf6; color:var(--success); border:1px solid rgba(16,185,129,0.12); }
+    .btn-edit{ background:#fff7ed; color:#b45309; border:1px solid rgba(245,158,11,0.08); }
+    .btn-delete{ background:#fff6f6; color:var(--danger); border:1px solid rgba(239,68,68,0.08); }
+
+    .completed .task-title,
+    .completed .task-desc {
+      text-decoration: line-through;
+      color: #9aa4b2;
+      opacity:0.85;
+    }
+
+    /* Small screens */
+    @media (max-width:640px){
+      .task{ flex-direction:column; }
+      .task-actions{ flex-direction:row; width:100%; gap:6px; }
+    }
+
+    .footer{
+      margin-top:16px;
+      color:var(--muted);
+      font-size:0.9rem;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+    }
+
+    .badge{
+      background:#eef2f8;
+      color: #0f172a;
+      padding:6px 10px;
+      border-radius:999px;
+      font-weight:600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main" aria-labelledby="pageTitle">
+    <header>
+      <div>
+        <h1 id="pageTitle">To-Do List</h1>
+        <div class="subtitle">Add tasks with title & description. Mark complete, edit, or delete each task.</div>
+      </div>
+      <div class="badge" id="taskCount">0 tasks</div>
+    </header>
+
+    <form class="add-task" id="taskForm" autocomplete="off">
+      <div class="field" style="flex:0 1 320px;">
+        <label for="titleInput">Task Title</label>
+        <input id="titleInput" type="text" placeholder="Enter task title" required minlength="1" />
+      </div>
+
+      <div class="field" style="flex:1 1 420px;">
+        <label for="descInput">Description</label>
+        <textarea id="descInput" rows="2" placeholder="Enter a short description (optional)"></textarea>
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <button type="submit" class="btn-add" id="addBtn">Add Task</button>
+        <button type="button" class="btn-clear" id="clearBtn" title="Clear inputs">Clear</button>
+      </div>
+    </form>
+
+    <section>
+      <div class="task-list" id="taskList" aria-live="polite"></div>
+    </section>
+
+    <div class="footer">
+      <div>Tip: Use Edit to update a task — it becomes Save while editing.</div>
+      <div id="status" style="color:var(--muted); font-size:0.9rem;"></div>
+    </div>
+  </div>
+
+  <script>
+    // DOM refs
+    const taskForm = document.getElementById('taskForm');
+    const titleInput = document.getElementById('titleInput');
+    const descInput = document.getElementById('descInput');
+    const addBtn = document.getElementById('addBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const taskList = document.getElementById('taskList');
+    const taskCount = document.getElementById('taskCount');
+    const status = document.getElementById('status');
+
+    // Keep tasks simple in memory (not persistent)
+    const tasks = new Map(); // id -> node (for quick removal / count)
+
+    function updateCount(){
+      const n = tasks.size;
+      taskCount.textContent = `${n} task${n === 1 ? '' : 's'}`;
+    }
+
+    function createTaskElement(id, title, desc){
+      // wrapper
+      const wrapper = document.createElement('div');
+      wrapper.className = 'task';
+      wrapper.dataset.id = id;
+
+      // main content
+      const main = document.createElement('div');
+      main.className = 'task-main';
+
+      const titleEl = document.createElement('h3');
+      titleEl.className = 'task-title';
+      titleEl.textContent = title;
+
+      const descEl = document.createElement('p');
+      descEl.className = 'task-desc';
+      descEl.textContent = desc;
+
+      main.appendChild(titleEl);
+      main.appendChild(descEl);
+
+      // actions
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      const completeBtn = document.createElement('button');
+      completeBtn.type = 'button';
+      completeBtn.className = 'btn-complete';
+      completeBtn.textContent = 'Mark as Completed';
+      completeBtn.setAttribute('aria-pressed','false');
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn-edit';
+      editBtn.textContent = 'Edit';
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'btn-delete';
+      deleteBtn.textContent = 'Delete';
+
+      actions.appendChild(completeBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(deleteBtn);
+
+      wrapper.appendChild(main);
+      wrapper.appendChild(actions);
+
+      // Button behaviors
+      completeBtn.addEventListener('click', () => {
+        const completed = wrapper.classList.toggle('completed');
+        if(completed){
+          completeBtn.textContent = 'Mark as Incomplete';
+          completeBtn.setAttribute('aria-pressed','true');
+          status.textContent = `Task "${titleEl.textContent}" marked completed.`;
+        } else {
+          completeBtn.textContent = 'Mark as Completed';
+          completeBtn.setAttribute('aria-pressed','false');
+          status.textContent = `Task "${titleEl.textContent}" marked incomplete.`;
+        }
+        // clear status shortly
+        clearStatusAfter(2200);
+      });
+
+      deleteBtn.addEventListener('click', () => {
+        if(confirm('Delete this task?')) {
+          wrapper.remove();
+          tasks.delete(id);
+          updateCount();
+          status.textContent = `Task "${titleEl.textContent}" deleted.`;
+          clearStatusAfter(2000);
+        }
+      });
+
+      editBtn.addEventListener('click', () => {
+        const isEditing = editBtn.textContent.toLowerCase() === 'save';
+        if(!isEditing){
+          // enter edit mode
+          const titleInputEdit = document.createElement('input');
+          titleInputEdit.type = 'text';
+          titleInputEdit.value = titleEl.textContent;
+          titleInputEdit.style.padding = '8px';
+          titleInputEdit.style.fontSize = '1rem';
+          titleInputEdit.style.borderRadius = '6px';
+          titleInputEdit.style.border = '1px solid #e6e9ef';
+          titleInputEdit.required = true;
+
+          const descInputEdit = document.createElement('textarea');
+          descInputEdit.rows = 2;
+          descInputEdit.value = descEl.textContent;
+          descInputEdit.style.padding = '8px';
+          descInputEdit.style.fontSize = '0.95rem';
+          descInputEdit.style.borderRadius = '6px';
+          descInputEdit.style.border = '1px solid #e6e9ef';
+
+          // replace static text with inputs
+          main.replaceChild(titleInputEdit, titleEl);
+          main.replaceChild(descInputEdit, descEl);
+
+          // change button text
+          editBtn.textContent = 'Save';
+          editBtn.classList.add('btn-save'); // optional styling hook
+
+          // focus first input
+          titleInputEdit.focus();
+
+          // support Enter to save when focused inside title input
+          const saveHandler = (e) => {
+            if(e.key === 'Enter' && !e.shiftKey){
+              e.preventDefault();
+              editBtn.click();
+            }
+          };
+          titleInputEdit.addEventListener('keydown', saveHandler);
+
+          // on save (next click) will trigger below branch
+          // store references on editBtn for retrieval later
+          editBtn._editState = { titleInputEdit, descInputEdit, saveHandler };
+        } else {
+          // Save mode: commit changes
+          const { titleInputEdit, descInputEdit, saveHandler } = editBtn._editState || {};
+          const newTitle = (titleInputEdit && titleInputEdit.value || '').trim();
+          const newDesc = (descInputEdit && descInputEdit.value || '').trim();
+
+          if(!newTitle){
+            alert('Task title cannot be empty.');
+            titleInputEdit.focus();
+            return;
+          }
+
+          // create new static elements again
+          const newTitleEl = document.createElement('h3');
+          newTitleEl.className = 'task-title';
+          newTitleEl.textContent = newTitle;
+
+          const newDescEl = document.createElement('p');
+          newDescEl.className = 'task-desc';
+          newDescEl.textContent = newDesc;
+
+          // replace inputs with static text
+          main.replaceChild(newTitleEl, titleInputEdit);
+          main.replaceChild(newDescEl, descInputEdit);
+
+          // update for future (reference swap)
+          // remove event listener for Enter
+          titleInputEdit.removeEventListener('keydown', saveHandler);
+          editBtn._editState = null;
+
+          // update button label back
+          editBtn.textContent = 'Edit';
+          status.textContent = `Task updated to "${newTitle}".`;
+          clearStatusAfter(2000);
+        }
+      });
+
+      return wrapper;
+    }
+
+    function clearStatusAfter(ms){
+      setTimeout(()=>{ status.textContent = ''; }, ms);
+    }
+
+    // Add task handler
+    taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const title = titleInput.value.trim();
+      const desc = descInput.value.trim();
+
+      if(!title){
+        alert('Please enter a title for the task.');
+        titleInput.focus();
+        return;
+      }
+
+      const id = 't' + Date.now() + Math.floor(Math.random()*1000);
+      const node = createTaskElement(id, title, desc);
+      taskList.prepend(node);
+      tasks.set(id, node);
+      updateCount();
+
+      // clear inputs (but not focus)
+      titleInput.value = '';
+      descInput.value = '';
+      titleInput.focus();
+
+      status.textContent = `Task "${title}" added.`;
+      clearStatusAfter(1800);
+    });
+
+    // Clear form fields
+    clearBtn.addEventListener('click', () => {
+      titleInput.value = '';
+      descInput.value = '';
+      titleInput.focus();
+    });
+
+    // Keyboard: allow Ctrl+Enter in desc to add quickly
+    descInput.addEventListener('keydown', (e) => {
+      if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+        e.preventDefault();
+        addBtn.click();
+      }
+    });
+
+    // initial
+    updateCount();
+  </script>
+</body>
+</html>
